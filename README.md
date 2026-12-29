@@ -3,6 +3,7 @@
 [![FPGA](https://img.shields.io/badge/FPGA-Altera%20Cyclone%20IV%20EP4CE10-blue)](#hardware-architecture--pinout)
 [![Toolchain](https://img.shields.io/badge/Quartus%20Prime-17.0%20Lite-informational)](#quickstart)
 [![RL](https://img.shields.io/badge/RL-PPO%20Q2.14%20Pure%20NN-red)](#reinforcement-learning-benchmarks)
+[![Release](https://img.shields.io/github/v/release/gtr868/fpga-helicopter-rl?label=Release&color=orange)](https://github.com/gtr868/fpga-helicopter-rl/releases/tag/v1.0.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 基于 **正点原子新起点 V2（Altera Cyclone IV E `EP4CE10F17C8`）** 开发板实现的**零杜邦线、纯硬件片上强化学习直升机穿洞自主控制系统**。
@@ -99,7 +100,13 @@ quartus_pgm -m JTAG -o "ipv;fpga_helicopter\output_files\fpga_helicopter.jic"
 
 > 若自行在 Quartus `Convert Programming Files` 重新生成 `.jic`，请务必选择 `EPCS16`、`Active Serial`，并在 `Advanced...` 中勾选 **`Disable EPCS/EPCQ ID check`** 以适配板载华邦 `W25Q16`。
 
-### 2. 启动 PC 端 USB 串口实时镜像与遥测波形上位机
+### 2. 启动 PC 端 USB 串口实时镜像与遥测波形上位机（已全面开源）
+
+上位机完整源码位于 [`rl_lab/fpga_uart_mirror.py`](rl_lab/fpga_uart_mirror.py)（基于 Pygame + PySerial），支持串口下拉热扫描、60 Hz 画面 1:1 实时镜像、高度/通道安全边界与速度/油门双路波形、虚拟 LED1~4 以及双向遥控开发板蜂鸣器开关（`'B'`/`'M'`）。
+
+- **方式 A：直接下载免安装 Windows 版 EXE（无需配置 Python）**
+  前往 [**GitHub Releases v1.0.0**](https://github.com/gtr868/fpga-helicopter-rl/releases/tag/v1.0.0) 下载 `FPGA-Helicopter-Mirror-v2-win64.exe`，插上开发板 Type-C（CH340 串口）双击即用！
+- **方式 B：从源码运行**
 
 ```bash
 pip install -r requirements.txt
@@ -109,6 +116,15 @@ python rl_lab/fpga_uart_mirror.py
 
 # 无硬件离线演示模式
 python rl_lab/fpga_uart_mirror.py --demo
+```
+
+- **方式 C：自行用 PyInstaller 打包独立 EXE**
+
+```powershell
+pip install pyinstaller
+pyinstaller --noconfirm --onefile --windowed --name "FPGA-Helicopter-Mirror-v2" `
+  --add-data "ref_helicopter_rl/assets;ref_helicopter_rl/assets" `
+  rl_lab/fpga_uart_mirror.py
 ```
 
 ### 3. 自己复现比特对齐 PPO 强化学习训练与量化导出
