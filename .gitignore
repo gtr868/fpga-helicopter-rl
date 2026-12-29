@@ -1,0 +1,33 @@
+# Python environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Training temporary TensorBoard logs
+rl_lab/logs/
+rl_lab/runs/autodl_ppo_20261211/server_snapshot/logs/
+
+# Quartus Prime build caches & verbose intermediate reports
+fpga_helicopter/db/
+fpga_helicopter/incremental_db/
+fpga_helicopter/*.qws
+fpga_helicopter/*.bak
+fpga_helicopter/output_files/*.rpt
+fpga_helicopter/output_files/*.smsg
+fpga_helicopter/output_files/*.done
+fpga_helicopter/output_files/*.jdi
+fpga_helicopter/output_files/*.sld
+fpga_helicopter/output_files/*.pin
+
+# Private course reports & scratch files
+docs/*.doc
+docs/*.docx
+tmp/
+PROJECT_STATUS.md
+新建 文本文档.txt
+按键与LED分配表.xlsx
+*.tmp
+.DS_Store
+Thumbs.db

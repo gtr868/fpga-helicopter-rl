@@ -1,0 +1,14 @@
+Analysis & Synthesis Status : Successful - Fri Dec 18 22:35:35 2026
+Quartus Prime Version : 17.0.0 Build 595 04/25/2017 SJ Lite Edition
+Revision Name : fpga_helicopter
+Top-level Entity Name : step4_helicopter_game
+Family : Cyclone IV E
+Total logic elements : 9,087
+    Total combinational functions : 8,817
+    Dedicated logic registers : 1,525
+Total registers : 1541
+Total pins : 35
+Total virtual pins : 0
+Total memory bits : 1,024
+Embedded Multiplier 9-bit elements : 37
+Total PLLs : 1

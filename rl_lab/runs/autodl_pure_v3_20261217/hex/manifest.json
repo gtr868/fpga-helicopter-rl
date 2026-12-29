@@ -1,0 +1,102 @@
+{
+  "source_model": "/root/autodl-tmp/bird/rl_lab/models/ppo_pure_v3_best.zip",
+  "source_sha256": "a65dcb4e71171ecf3f5d6d9ebc605e9f4e413d5c7c354b5b8cea75554f3137ce",
+  "observation_count": 10,
+  "action_count": 2,
+  "actor_architecture": [
+    10,
+    32,
+    32,
+    2
+  ],
+  "hidden_activation": "tanh",
+  "weight_format": "signed_int16_Q2.14",
+  "input_format": "unsigned_Q0.15 [0,1]",
+  "accumulator_guidance": "signed >=40-bit; product scale Q3.29; add bias shifted left 15 before rescaling",
+  "decision": "deterministic argmax of the two action logits; softmax is unnecessary",
+  "tensors": {
+    "layer1_weight": {
+      "source_key": "mlp_extractor.policy_net.0.weight",
+      "shape": [
+        32,
+        10
+      ],
+      "layout": "row_major_output_by_input",
+      "format": "signed_int16_Q2.14",
+      "file": "layer1_weight.hex",
+      "elements": 320,
+      "max_abs_quantization_error": 3.0407682061195374e-05
+    },
+    "layer1_bias": {
+      "source_key": "mlp_extractor.policy_net.0.bias",
+      "shape": [
+        32
+      ],
+      "layout": "output_order",
+      "format": "signed_int16_Q2.14",
+      "file": "layer1_bias.hex",
+      "elements": 32,
+      "max_abs_quantization_error": 2.8640031814575195e-05
+    },
+    "layer2_weight": {
+      "source_key": "mlp_extractor.policy_net.2.weight",
+      "shape": [
+        32,
+        32
+      ],
+      "layout": "row_major_output_by_input",
+      "format": "signed_int16_Q2.14",
+      "file": "layer2_weight.hex",
+      "elements": 1024,
+      "max_abs_quantization_error": 3.0472874641418457e-05
+    },
+    "layer2_bias": {
+      "source_key": "mlp_extractor.policy_net.2.bias",
+      "shape": [
+        32
+      ],
+      "layout": "output_order",
+      "format": "signed_int16_Q2.14",
+      "file": "layer2_bias.hex",
+      "elements": 32,
+      "max_abs_quantization_error": 2.9515475034713745e-05
+    },
+    "action_weight": {
+      "source_key": "action_net.weight",
+      "shape": [
+        2,
+        32
+      ],
+      "layout": "row_major_output_by_input",
+      "format": "signed_int16_Q2.14",
+      "file": "action_weight.hex",
+      "elements": 64,
+      "max_abs_quantization_error": 2.802908420562744e-05
+    },
+    "action_bias": {
+      "source_key": "action_net.bias",
+      "shape": [
+        2
+      ],
+      "layout": "output_order",
+      "format": "signed_int16_Q2.14",
+      "file": "action_bias.hex",
+      "elements": 2,
+      "max_abs_quantization_error": 9.685754776000977e-06
+    },
+    "tanh_lut": {
+      "shape": [
+        257
+      ],
+      "layout": "ascending_input_from_minus8_to_plus8_step_1_over_16",
+      "format": "signed_int16_Q1.15",
+      "file": "tanh_lut.hex",
+      "elements": 257,
+      "index_hint": "clamp the Q3.29 preactivation to [-8,+8], then index = round((x+8)*16)"
+    }
+  },
+  "excluded_training_only_tensors": [
+    "value_net.*",
+    "mlp_extractor.value_net.*"
+  ]
+}

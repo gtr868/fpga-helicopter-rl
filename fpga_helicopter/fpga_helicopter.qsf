@@ -1,0 +1,112 @@
+# -------------------------------------------------------------------------- #
+#
+# Copyright (C) 2017  Intel Corporation. All rights reserved.
+# Your use of Intel Corporation's design tools, logic functions 
+# and other software and tools, and its AMPP partner logic 
+# functions, and any output files from any of the foregoing 
+# (including device programming or simulation files), and any 
+# associated documentation or information are expressly subject 
+# to the terms and conditions of the Intel Program License 
+# Subscription Agreement, the Intel Quartus Prime License Agreement,
+# the Intel MegaCore Function License Agreement, or other 
+# applicable license agreement, including, without limitation, 
+# that your use is for the sole purpose of programming logic 
+# devices manufactured by Intel and sold by Intel or its 
+# authorized distributors.  Please refer to the applicable 
+# agreement for further details.
+#
+# -------------------------------------------------------------------------- #
+#
+# Quartus Prime
+# Version 17.0.0 Build 595 04/25/2017 SJ Lite Edition
+# Date created = 14:55:45  December 17, 2026
+#
+# -------------------------------------------------------------------------- #
+#
+# Notes:
+#
+# 1) The default values for assignments are stored in the file:
+#		fpga_helicopter_assignment_defaults.qdf
+#    If this file doesn't exist, see file:
+#		assignment_defaults.qdf
+#
+# 2) Altera recommends that you do not modify this file. This
+#    file is updated automatically by the Quartus Prime software
+#    and any changes you make may be lost or overwritten.
+#
+# -------------------------------------------------------------------------- #
+
+
+set_global_assignment -name FAMILY "Cyclone IV E"
+set_global_assignment -name DEVICE EP4CE10F17C8
+set_global_assignment -name TOP_LEVEL_ENTITY step4_helicopter_game
+set_global_assignment -name ORIGINAL_QUARTUS_VERSION 17.0.0
+set_global_assignment -name PROJECT_CREATION_TIME_DATE "14:55:45  DECEMBER 17, 2026"
+set_global_assignment -name LAST_QUARTUS_VERSION "17.0.0 Lite Edition"
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
+set_global_assignment -name MAX_CORE_JUNCTION_TEMP 85
+set_global_assignment -name ERROR_CHECK_FREQUENCY_DIVISOR 1
+set_global_assignment -name NOMINAL_CORE_SUPPLY_VOLTAGE 1.2V
+set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVCMOS"
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED"
+set_global_assignment -name VERILOG_FILE rtl/key_debounce.v
+set_global_assignment -name VERILOG_FILE rtl/seg6_driver.v
+set_global_assignment -name VERILOG_FILE rtl/bin_to_bcd6.v
+set_global_assignment -name VERILOG_FILE rtl/hdmi_pll.v
+set_global_assignment -name VERILOG_FILE rtl/tmds_encoder.v
+set_global_assignment -name VERILOG_FILE rtl/hdmi_tx.v
+set_global_assignment -name VERILOG_FILE rtl/helicopter_game_core.v
+set_global_assignment -name VERILOG_FILE rtl/helicopter_renderer.v
+set_global_assignment -name VERILOG_FILE rtl/ppo_actor_q214.v
+set_global_assignment -name VERILOG_FILE rtl/uart_rx.v
+set_global_assignment -name VERILOG_FILE rtl/uart_telemetry.v
+set_global_assignment -name VERILOG_FILE rtl/beep_sfx.v
+set_global_assignment -name VERILOG_FILE rtl/step4_helicopter_game.v
+set_global_assignment -name HEX_FILE step6/weights/layer1_weight.hex
+set_global_assignment -name HEX_FILE step6/weights/layer1_bias.hex
+set_global_assignment -name HEX_FILE step6/weights/layer2_weight.hex
+set_global_assignment -name HEX_FILE step6/weights/layer2_bias.hex
+set_global_assignment -name HEX_FILE step6/weights/action_weight.hex
+set_global_assignment -name HEX_FILE step6/weights/action_bias.hex
+set_global_assignment -name HEX_FILE step6/weights/tanh_lut.hex
+set_global_assignment -name SDC_FILE fpga_helicopter.sdc
+set_location_assignment PIN_M2 -to sys_clk
+set_location_assignment PIN_M1 -to sys_rst_n
+set_location_assignment PIN_E16 -to key_n[0]
+set_location_assignment PIN_E15 -to key_n[1]
+set_location_assignment PIN_M15 -to key_n[2]
+set_location_assignment PIN_M16 -to key_n[3]
+set_location_assignment PIN_D11 -to led[0]
+set_location_assignment PIN_C11 -to led[1]
+set_location_assignment PIN_E10 -to led[2]
+set_location_assignment PIN_F9 -to led[3]
+set_location_assignment PIN_T15 -to seg_sel[5]
+set_location_assignment PIN_R16 -to seg_sel[4]
+set_location_assignment PIN_P15 -to seg_sel[3]
+set_location_assignment PIN_P16 -to seg_sel[2]
+set_location_assignment PIN_N15 -to seg_sel[1]
+set_location_assignment PIN_N16 -to seg_sel[0]
+set_location_assignment PIN_M11 -to seg_led[0]
+set_location_assignment PIN_N12 -to seg_led[1]
+set_location_assignment PIN_C9 -to seg_led[2]
+set_location_assignment PIN_N13 -to seg_led[3]
+set_location_assignment PIN_M10 -to seg_led[4]
+set_location_assignment PIN_N11 -to seg_led[5]
+set_location_assignment PIN_P11 -to seg_led[6]
+set_location_assignment PIN_D9 -to seg_led[7]
+set_location_assignment PIN_B12 -to hdmi_clk_p
+set_location_assignment PIN_A12 -to hdmi_clk_n
+set_location_assignment PIN_B11 -to hdmi_d_p[0]
+set_location_assignment PIN_A11 -to hdmi_d_n[0]
+set_location_assignment PIN_B10 -to hdmi_d_p[1]
+set_location_assignment PIN_A10 -to hdmi_d_n[1]
+set_location_assignment PIN_B9 -to hdmi_d_p[2]
+set_location_assignment PIN_A9 -to hdmi_d_n[2]
+set_location_assignment PIN_N5 -to uart_rxd
+set_location_assignment PIN_M7 -to uart_txd
+set_location_assignment PIN_D12 -to beep
+set_global_assignment -name PARTITION_NETLIST_TYPE SOURCE -section_id Top
+set_global_assignment -name PARTITION_FITTER_PRESERVATION_LEVEL PLACEMENT_AND_ROUTING -section_id Top
+set_global_assignment -name PARTITION_COLOR 16764057 -section_id Top
+set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
