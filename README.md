@@ -1,124 +1,134 @@
-# 🚁 FPGA Helicopter RL — Pure On-Chip Q2.14 PPO on Cyclone IV EP4CE10
+<div align="center">
 
-[![FPGA](https://img.shields.io/badge/FPGA-Altera%20Cyclone%20IV%20EP4CE10-blue)](#hardware-architecture--pinout)
-[![Toolchain](https://img.shields.io/badge/Quartus%20Prime-17.0%20Lite-informational)](#quickstart)
-[![RL](https://img.shields.io/badge/RL-PPO%20Q2.14%20Pure%20NN-red)](#reinforcement-learning-benchmarks)
-[![Release](https://img.shields.io/github/v/release/gtr868/fpga-helicopter-rl?label=Release&color=orange)](https://github.com/gtr868/fpga-helicopter-rl/releases/tag/v1.0.0)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+# 🚁 FPGA Helicopter RL
 
-基于 **正点原子新起点 V2（Altera Cyclone IV E `EP4CE10F17C8`）** 开发板实现的**零杜邦线、纯硬件片上强化学习直升机穿洞自主控制系统**。
+**Pure On-Chip Q2.14 PPO Reinforcement Learning on a Cyclone IV `EP4CE10` FPGA**  
+*Zero DuPont Wires · Zero Floating-Point Units · Zero Safety Guardrails · **54.6 μs** Inference*
 
-项目完整打通了 **比特对齐强化学习离线训练（Python + SB3 PPO）→ Q2.14 定点权重导出与离线硬件真考 → FPGA 片上纯神经网络推理加速（无任何人工安全监督规则兜底）→ HDMI 720×480 视频与多板载外设驱动 → 60 Hz CH340 USB-UART 双向遥测镜像上位机 → W25Q16 Flash 断电固化自启** 全栈工程闭环。
+<p>
+  <b>English</b> &nbsp;|&nbsp; <a href="README_CN.md">简体中文</a>
+</p>
+
+[![FPGA](https://img.shields.io/badge/FPGA-Altera%20Cyclone%20IV%20EP4CE10-0071C5?style=flat-square)](#hardware-architecture--pinout)
+[![Inference](https://img.shields.io/badge/Inference-54.6%20%CE%BCs%20(Q2.14)-brightgreen?style=flat-square)](#on-chip-neural-network--fpga-resources)
+[![HARD Pass Rate](https://img.shields.io/badge/HARD%2080px-94%25%20Pure--NN-red?style=flat-square)](#reinforcement-learning-benchmarks)
+[![Release](https://img.shields.io/github/v/release/gtr868/fpga-helicopter-rl?style=flat-square&color=orange)](https://github.com/gtr868/fpga-helicopter-rl/releases/tag/v1.0.0)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/gtr868/fpga-helicopter-rl?style=flat-square&color=yellow)](https://github.com/gtr868/fpga-helicopter-rl/stargazers)
+
+<br/>
+
+<img src="docs/assets/demo_hard_v4a.gif" width="92%" alt="EP4CE10 Pure-NN Q2.14 HARD Mode Demo"/>
+
+<sub><b>Live Q2.14 Bit-Exact Demo (HARD 80 px corridor, 5 px/frame, seed <code>0x1ACE</code>):</b> Pure on-chip PPO neural network (<code>SAFETY: OFF</code>) cutting cleanly through the sharp frame-981 double-peak V-turn while streaming 60 Hz real-time telemetry curves.</sub>
+
+</div>
+
+---
+
+## 🔥 Why This Project?
+
+Most FPGA + RL demos either run inference on a host PC or rely on hardcoded safety rules to avoid crashing. **FPGA Helicopter RL** fits the **entire game engine, 720×480 HDMI pipeline, 60 Hz bidirectional USB-UART telemetry, active buzzer SFX, AND a 3-layer PPO neural network** onto a tiny, low-cost **Altera Cyclone IV `EP4CE10F17C8`** (10,320 LEs) with **zero external jumper wires** and **zero safety guardrails**:
+
+| Highlight | Measured Metric |
+| :--- | :--- |
+| **On-Chip NN Inference Latency** | **1,474 cycles @ 27 MHz = `54.6 μs`** (`0.33%` of a 60 Hz frame — **300×** real-time margin) |
+| **Pure-NN 100-Route Pass Rate (`v4a`)** | **EASY `100%`** · **NORMAL `100%`** · **HARD `94%`** (surpasses safety-governed baseline `88%`!) |
+| **HARD Endurance (Reset Seed `0x1ACE`)** | **`10,000 / 10,000` frames** nonstop (previous `v3` crashed at frame `981`) |
+| **Bit-Exact Sim-to-Real Training Speed** | **`8,300 FPS / CPU core`** (`0`-frame Sim-to-Real gap between Python & Verilog) |
+| **Standalone Persistence** | Boots directly from onboard **Winbond `W25Q16` Flash** (`.jic`) — power on & play without a PC |
+
+---
+
+## 🧠 System Architecture
+
+Everything runs natively inside `EP4CE10F17C8` across 3 synchronized clock domains (`50 MHz` system/debounce/7-seg, `27 MHz` game physics + on-chip PPO actor + UART + buzzer, `135 MHz` HDMI TMDS/DDIO):
 
 <p align="center">
   <img src="docs/report_figs/fig2_1_system_arch.png" width="95%" alt="System Architecture"/>
 </p>
 
----
-
-## ✨ 核心特性 (Highlights)
-
-- **零杜邦线全板载外设（35 引脚）**：HDMI 720×480@59.94 Hz 视频直出、`KEY0~KEY3` 20 ms 消抖控制、`LED1~LED4` 状态与心跳指示、6 位数码管动态扫描（得分/高度切换）、`PIN_D12` 有源蜂鸣器三优先级音效、`CH340` 双向 USB-UART、以及 `Winbond W25Q16` Flash 断电固化开机直启。
-- **纯片上定点神经网络推理（零安全监督拐杖）**：`[10 → 32(tanh) → 32(tanh) → 2]` 串行 MAC 状态机 + 40-bit Q3.29 累加器 + 257 点 Q1.15 `tanh` LUT，单帧推理仅耗时 **1,474 周期 ≈ 54.6 μs**（仅占 60 Hz 帧周期的 **0.33%**），全程零浮点运算单元开销。
-- **100% Sim-to-Real 比特级对齐**：Python 训练环境 [`rl_lab/fpga_exact_env.py`](rl_lab/fpga_exact_env.py) 与量化评估器 [`rl_lab/eval_fpga_quantized.py`](rl_lab/eval_fpga_quantized.py) 逐位复现 Verilog 的 Q4 物理、16 位 LFSR 隧道序列、Q14 倒数表无除法插值及 Q0.15 观测归一化（单核采样速率高达 **8,300 FPS**）。
-- **全难度纯神经网络高胜率（`v4a`）**：引入 `55% HARD / 35% NORMAL / 10% EASY` 多难度抽题 + `65% 当前 + 35% 前方 24px` 前瞻安全中心奖励塑形，在 100 条 FPGA 标准路线下达成 **`EASY 100%` / `NORMAL 100%` / `HARD 94%`**，硬件开机种子 `0x1ACE` 在 HARD 极限测试中跑满 **10,000 / 10,000 帧**，全面超越附加人工安全规则的对照组（88% / 991 帧）。
-- **免显示器 PC 串口镜像与实时遥测上位机**：[`rl_lab/fpga_uart_mirror.py`](rl_lab/fpga_uart_mirror.py) 通过板载 CH340（115200 8N1）以 60 Hz 接收 32 字节二进制遥测帧，实现 1:1 画面镜像、高度/安全走廊与速度/油门双路实时波形绘制，并支持向 FPGA 下行发送 `'B'`/`'M'` 动态遥控板载蜂鸣器开关。
+### Key Hardware Signal Processing Tricks
+- **Division-Free Fixed-Point Tunnel Interpolation**: 16-bit maximal-length LFSR ($x^{16}+x^{14}+x^{13}+x^{11}+1$, seed `0x1ACE`) + 41-entry Q14 reciprocal LUT replaces costly hardware dividers with single-cycle multiply-shifts.
+- **Bit-Exact Q0.15 Feature Extraction**: 10-dim state vector `(y, vy, 4× upcoming tunnel vertices)` normalized purely via shift-and-multiply constants.
+- **Serial MAC Fixed-Point Actor (`ppo_actor_q214.v`)**: `10 → 32(tanh) → 32(tanh) → 2` using signed `Q2.14` ROM weights, 40-bit `Q3.29` accumulator, 257-entry `Q1.15` `tanh` LUT (`[-8, +8]`), and deterministic `argmax`.
 
 ---
 
-## 📊 强化学习实测对比 (Reinforcement Learning Benchmarks)
+## 📊 Reinforcement Learning Benchmarks
 
-以下所有指标均在 **Q2.14 定点纯神经网络**、**关闭安全监督规则**、每档 **100 条 FPGA LFSR 路线（含硬件开机种子 `0x1ACE`）**、单局上限 `3000` 帧下测得：
+Evaluated over **100 deterministic FPGA LFSR routes** per difficulty (route #0 = hardware reset seed `0x1ACE`, `3000`-frame horizon) using bit-exact `Q2.14` fixed-point inference with **all safety guardrails disabled**:
 
-| 模型版本 | 训练配置 | EASY (120px/3px) | NORMAL (100px/4px) | HARD (80px/5px) | HARD `0x1ACE` 得分 |
+| Policy Version | Training Recipe | EASY (120px/3px) | NORMAL (100px/4px) | HARD (80px/5px) | HARD `0x1ACE` |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| 旧版 `v3` | 仅 NORMAL 档训练（纯 NN） | 99.0% (2970.3) | 95.0% (2851.0) | 14.0% (1229.5) | 981 / 3000 |
-| **终版 `v4a`（已部署）** | **从零 + 多难度 + 前瞻居中（纯 NN 无拐杖）** | **100.0% (3000.0)** | **100.0% (3000.0)** | **94.0% (2890.7)** | **3000 / 3000 (极限 10,000!)** |
-| `v4a` + 旧安全监督对照 | 叠加人工阈值护栏 | 100.0% (3000.0) | 100.0% (3000.0) | 88.0% (2784.5) | 991 / 3000 (反被规则破坏) |
-| 对照 `v4b` | 从零 + 重罚 `-20` + 强居中 `1.0` | 100.0% (3000.0) | 99.0% (2970.2) | 81.0% (2565.9) | 3000 / 3000 |
-| 对照 `v4c` | 从 `v3` 课程学习迁移微调 | 100.0% (3000.0) | 100.0% (3000.0) | 79.0% (2617.3) | 3000 / 3000 |
+| `v3` (Baseline) | NORMAL-only, pure NN | 99.0% (2970.3) | 95.0% (2851.0) | 14.0% (1229.5) | 981 / 3000 |
+| **`v4a` (Deployed)** | **From-scratch + 55/35/10 multi-diff + lookahead shaping** | **100.0% (3000.0)** | **100.0% (3000.0)** | **94.0% (2890.7)** | **3000 (10,000 extended)** |
+| `v4a` + Safety Rule | Legacy threshold governor enabled | 100.0% (3000.0) | 100.0% (3000.0) | 88.0% (2784.5) | 991 (broken by rule!) |
+| `v4b` (Ablation) | Heavy crash `-20` + `max_steps=800` | 100.0% (3000.0) | 99.0% (2970.2) | 81.0% (2565.9) | 3000 / 3000 |
+| `v4c` (Ablation) | Curriculum warm-start from `v3` | 100.0% (3000.0) | 100.0% (3000.0) | 79.0% (2617.3) | 3000 / 3000 |
+
+> **RL Takeaway**: Lookahead reward shaping (`0.65 × center(x=94) + 0.35 × center(x=118)`, clamped inside the safe corridor) + short episodes (`max_steps=600`) trained from scratch avoids warm-start policy inertia and teaches the 32×32 MLP to cut sharp corners ~5 frames early — **beating hardcoded safety rules by +6% on HARD**.
 
 <p align="center">
   <img src="docs/report_figs/fig4_1_rl_training_curves.png" width="95%" alt="RL Training Curves"/>
 </p>
 
 <p align="center">
-  <img src="docs/report_figs/fig4_2_difficulty_comparison.png" width="88%" alt="Difficulty Benchmark Comparison"/>
-</p>
-
-### 上位机实时画面镜像与双路遥测波形（`HARD` 档 `0x1ACE` 丝滑越过原 981 帧急弯 & 突破 3000 帧）
-
-<p align="center">
-  <img src="docs/report_figs/fig4_5_ui_v4a_hard_pass981.png" width="49%" alt="HARD Pass 981"/>
-  <img src="docs/report_figs/fig4_6_ui_v4a_hard_3000.png" width="49%" alt="HARD 3000"/>
+  <img src="docs/report_figs/fig4_2_difficulty_comparison.png" width="88%" alt="100-Route Pass Rate Comparison"/>
 </p>
 
 ---
 
-## 🛠️ FPGA 资源与静态时序 (Quartus Prime 17.0 Lite)
+## 🛠️ On-Chip Neural Network & FPGA Resources
 
-目标器件：`EP4CE10F17C8`（全编译 **0 errors**，Slow 1200mV 85°C 全时钟域建立/保持余量全正，`TNS = 0.000 ns`）：
+Compiled with **Quartus Prime 17.0 Lite** for `EP4CE10F17C8` (**0 errors**, all timing corners met with `TNS = 0.000 ns`):
 
-| 指标项 | 实测结果 | 备注 |
+| Metric | Usage / Result | Notes |
 | :--- | :--- | :--- |
-| 总逻辑单元（LE） | `9,022 / 10,320` (**87.4%**) | 含游戏核 + 渲染 + HDMI + UART + 蜂鸣器 + Q2.14 神经网络 |
-| 嵌入式 9-bit 乘法器 | `37 / 46` (**80.4%**) | 串行 MAC 复用 + 无除法线性插值与特征定标 |
-| PLL / 用户引脚 | `1 / 2` PLL，**35** 引脚 | 27 MHz 像素时钟 + 135 MHz 5x 串行时钟 |
-| Slow 85°C Setup Slack | `clk_pix +2.413 ns` / `clk_5x +3.427 ns` / `sys_clk +11.909 ns` | 所有温度角 `TNS = 0.000 ns` |
+| Logic Elements (LE) | `9,022 / 10,320` (**87.4%**) | Full game + HDMI + UART + BEEP + Q2.14 MLP |
+| Embedded 9-bit Multipliers | `37 / 46` (**80.4%**) | Serial MAC reuse + fixed-point interpolation |
+| PLL / User I/O Pins | `1 / 2` PLL, **35** pins | `27 MHz` pixel & `135 MHz` 5× TMDS clocks |
+| Slow 85°C Setup Slack | `clk_pix +2.413 ns` · `clk_5x +3.427 ns` · `sys_clk +11.909 ns` | Worst-case sign-off `TNS = 0.000 ns` |
 
 <p align="center">
-  <img src="docs/report_figs/fig4_3_fpga_resource_timing.png" width="92%" alt="FPGA Resources and Timing"/>
+  <img src="docs/report_figs/fig4_3_fpga_resource_timing.png" width="92%" alt="FPGA Resources and TimeQuest Timing"/>
 </p>
 
 ---
 
-## 🔌 硬件按键与引脚分配 (Hardware Architecture & Pinout)
+## 🔌 Hardware Controls & Zero-Wire Pinout
 
-完整 35 引脚说明见 [`docs/pinout_atk_xqd_v2.md`](docs/pinout_atk_xqd_v2.md)，核心交互如下：
+Target Board: **Alientek New-Start V2 (`EP4CE10F17C8` + `W25Q16` + `CH340C`)** — full 35-pin table in [`docs/pinout_atk_xqd_v2.md`](docs/pinout_atk_xqd_v2.md).
 
-- **`KEY0` (`PIN_E16`)**：人工模式按住上升（油门）/ 坠机后一键重开
-- **`KEY1` (`PIN_E15`)**：切换 **人工手玩 (`MANUAL`)** / **片上纯神经网络 (`FPGA AI`)**
-- **`KEY2` (`PIN_M15`)**：切换调试轨迹叠加视图，同时切换 6 位数码管显示（当前得分 / 机身高度 Y）
-- **`KEY3` (`PIN_M16`)**：短按暂停或继续；长按 1 秒（或坠机界面短按）循环切换 **`EASY / NORMAL / HARD`**
-- **`LED1~LED4` (`D11, C11, E10, F9`)**：依次指示油门状态、AI 模式、坠机报警、1 Hz 系统心跳
-- **`BEEP` (`PIN_D12`)**：有源蜂鸣器事件音效（坠机双警报 / 换挡双短音 / 按键轻响，支持上位机远程静音）
-- **`CH340 UART` (`TX=PIN_M7, RX=PIN_N5`)**：115200 8N1 双向通信（60 Hz 上行遥测 + `'B'/'M'` 下行蜂鸣器控制）
+- **`KEY0` (`PIN_E16`)**: Manual throttle (hold to ascend) / Restart after crash
+- **`KEY1` (`PIN_E15`)**: Toggle **Manual (`MANUAL`)** ↔ **On-Chip Pure NN (`FPGA AI`)**
+- **`KEY2` (`PIN_M15`)**: Toggle telemetry trail HUD + switch 6-digit 7-seg display (`Score` / `Altitude Y`)
+- **`KEY3` (`PIN_M16`)**: Short press to Pause/Resume · Hold 1s (or short press on crash) to cycle **`EASY / NORMAL / HARD`**
+- **`LED1~LED4` (`D11, C11, E10, F9`)**: Throttle · AI Active · Crash · 1 Hz Heartbeat
+- **`BEEP` (`PIN_D12`)**: 3-priority event SFX (crash alarm / difficulty chime / UI click), remotely muteable via PC app (`'B'`/`'M'`)
+- **`CH340 UART` (`TX=PIN_M7, RX=PIN_N5`)**: `115200 8N1` — 32-byte binary telemetry @ 60 Hz (0 CRC/XOR errors, 0 dropped frames)
 
 ---
 
-## 🚀 快速上手 (Quickstart)
+## 🚀 Quickstart
 
-### 1. 直接烧录预编译固件到正点原子新起点 V2（EP4CE10）
-
-```powershell
-# 方式 A：JTAG 临时下载（约 3 秒，断电即丢）
-quartus_pgm -m JTAG -o "p;fpga_helicopter\output_files\fpga_helicopter.sof"
-
-# 方式 B：固化进板载 W25Q16 Flash（约 15 秒，断电重启秒进游戏）
-quartus_pgm -m JTAG -o "ipv;fpga_helicopter\output_files\fpga_helicopter.jic"
-```
-
-> 若自行在 Quartus `Convert Programming Files` 重新生成 `.jic`，请务必选择 `EPCS16`、`Active Serial`，并在 `Advanced...` 中勾选 **`Disable EPCS/EPCQ ID check`** 以适配板载华邦 `W25Q16`。
-
-### 2. 启动 PC 端 USB 串口实时镜像与遥测波形上位机（已全面开源）
-
-上位机完整源码位于 [`rl_lab/fpga_uart_mirror.py`](rl_lab/fpga_uart_mirror.py)（基于 Pygame + PySerial），支持串口下拉热扫描、60 Hz 画面 1:1 实时镜像、高度/通道安全边界与速度/油门双路波形、虚拟 LED1~4 以及双向遥控开发板蜂鸣器开关（`'B'`/`'M'`）。
-
-- **方式 A：直接下载免安装 Windows 版 EXE（无需配置 Python）**
-  前往 [**GitHub Releases v1.0.0**](https://github.com/gtr868/fpga-helicopter-rl/releases/tag/v1.0.0) 下载 `FPGA-Helicopter-Mirror-v2-win64.exe`，插上开发板 Type-C（CH340 串口）双击即用！
-- **方式 B：从源码运行**
+### 1. Try Immediately (No FPGA Needed!)
+Clone and launch the **open-source PC mirror & telemetry app** in offline demo mode — or download the standalone Windows `.exe` from [**Releases v1.0.0**](https://github.com/gtr868/fpga-helicopter-rl/releases/tag/v1.0.0):
 
 ```bash
+git clone https://github.com/gtr868/fpga-helicopter-rl.git
+cd fpga-helicopter-rl
 pip install -r requirements.txt
 
-# 连接开发板 CH340 串口实时镜像
-python rl_lab/fpga_uart_mirror.py
-
-# 无硬件离线演示模式
+# Offline simulation preview (no hardware required)
 python rl_lab/fpga_uart_mirror.py --demo
+
+# Live 60 Hz mirror + real-time waveforms from FPGA CH340 serial port
+python rl_lab/fpga_uart_mirror.py
 ```
 
-- **方式 C：自行用 PyInstaller 打包独立 EXE**
+<details>
+<summary><b>Build your own standalone Windows EXE (PyInstaller)</b></summary>
 
 ```powershell
 pip install pyinstaller
@@ -127,10 +137,25 @@ pyinstaller --noconfirm --onefile --windowed --name "FPGA-Helicopter-Mirror-v2" 
   rl_lab/fpga_uart_mirror.py
 ```
 
-### 3. 自己复现比特对齐 PPO 强化学习训练与量化导出
+</details>
+
+### 2. Flash Prebuilt Firmware to EP4CE10 (New-Start V2)
+Download `fpga_helicopter.sof` / `fpga_helicopter.jic` from [**Releases v1.0.0**](https://github.com/gtr868/fpga-helicopter-rl/releases/tag/v1.0.0) or use `fpga_helicopter/output_files/`:
+
+```powershell
+# Temporary JTAG load (~3s)
+quartus_pgm -m JTAG -o "p;fpga_helicopter\output_files\fpga_helicopter.sof"
+
+# Permanent Flash burn to onboard W25Q16 (~15s, boots automatically on power-up)
+quartus_pgm -m JTAG -o "ipv;fpga_helicopter\output_files\fpga_helicopter.jic"
+```
+
+> **W25Q16 Tip**: When regenerating `.jic` in Quartus `Convert Programming Files`, select `EPCS16` + `Active Serial` and check **`Disable EPCS/EPCQ ID check`** under `Advanced...`.
+
+### 3. Train & Quantize Your Own Pure-NN Weights (~18 min on 10 CPU cores)
 
 ```bash
-# 训练全难度纯神经网络（建议单线程 DummyVecEnv 跑满 8000+ FPS）
+# Bit-exact multi-difficulty PPO training (~8,300 FPS on 1 CPU core!)
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
 python rl_lab/lesson03_train_pure_ai.py \
   --timesteps 8000000 --n-envs 16 --vec dummy --train-all-diff \
@@ -138,39 +163,44 @@ python rl_lab/lesson03_train_pure_ai.py \
   --max-steps 600 --ent-coef 0.015 --lr 5e-4 --eval-freq 250000 \
   --out-name ppo_pure_v4a
 
-# 离线硬件逐位同构体检（100 路线，无安全监督）
+# Bit-exact Q2.14 hardware evaluation (100 routes, zero safety guardrails)
 python rl_lab/eval_fpga_quantized.py --weights fpga_helicopter/step6/weights --routes 100 --difficulty 2
 ```
 
 ---
 
-## 📂 目录结构 (Repository Structure)
+## 📂 Repository Structure
 
 ```text
 fpga-helicopter-rl/
-├── fpga_helicopter/             # Quartus Prime 17.0 FPGA 完整工程
-│   ├── rtl/                     # 13 个核心 Verilog RTL 模块（游戏核、Q2.14 神经网络、HDMI、UART、蜂鸣器等）
-│   ├── step6/weights/           # 终版 v4a 导出的 7 个 Q2.14 .hex 权重 ROM 与 manifest.json
-│   ├── output_files/            # 预编译好的 fpga_helicopter.sof 与 W25Q16 固化文件 fpga_helicopter.jic
-│   ├── fpga_helicopter.qpf/.qsf/.sdc
-│   └── burn_flash_jic.ps1       # 一键转 .jic 并烧录 Flash 脚本
-├── rl_lab/                      # 强化学习实验与 PC 上位机套件
-│   ├── fpga_exact_env.py        # 与 Verilog 逐位一致的定点物理与前瞻奖励仿真环境
-│   ├── lesson03_train_pure_ai.py# 多难度 PPO 训练与双榜 Q2.14 回调真考脚本
-│   ├── export_ppo_fpga.py       # SB3 Actor 权重 Q2.14 量化导出脚本
-│   ├── eval_fpga_quantized.py   # 片上 Q2.14 推理逐位仿真与百路线评测器
-│   ├── fpga_uart_mirror.py      # PC 端 60 Hz 串口实时镜像与双路遥测波形上位机
-│   └── runs/                    # 云端 v3 / v4a / v4b / v4c 训练日志与模型归档
-├── ref_helicopter_rl/           # 原版参考环境与上位机复用像素字体/精灵资源
-├── docs/                        # 新起点 V2 引脚定义表与高清架构/实测图表
-├── requirements.txt
-└── LICENSE
+├── fpga_helicopter/             # Quartus Prime 17.0 project (13 Verilog RTL modules)
+│   ├── rtl/                     # Game core, Q2.14 PPO actor, HDMI TMDS/DDIO, UART, BEEP, 7-seg
+│   ├── step6/weights/           # Deployed v4a Q2.14 .hex ROMs + tanh LUT + manifest.json
+│   └── output_files/            # Prebuilt fpga_helicopter.sof & W25Q16 fpga_helicopter.jic
+├── rl_lab/                      # Bit-exact RL training, quantization & open-source PC host app
+│   ├── fpga_exact_env.py        # Bit-exact Verilog physics mirror + lookahead reward shaping
+│   ├── lesson03_train_pure_ai.py# PPO trainer with periodic Q2.14 dual-difficulty evaluation
+│   ├── export_ppo_fpga.py       # SB3 Actor -> 7 Q2.14 .hex ROM exporter
+│   ├── eval_fpga_quantized.py   # Bit-exact Q2.14 hardware actor benchmark suite
+│   ├── fpga_uart_mirror.py      # Open-source 60 Hz USB-UART mirror & telemetry GUI
+│   └── runs/                    # Archived v3 & v4a/v4b/v4c training logs & checkpoints
+├── docs/                        # Pinout spec, 300-DPI architecture/benchmark charts & Hero GIF
+└── ref_helicopter_rl/           # Upstream reference environment & pixel font/sprite assets
 ```
 
 ---
 
-## 🙏 致谢与参考 (Acknowledgements)
+## 🗺️ Roadmap & Ideas
+- [ ] Encode current scroll speed / difficulty level into the observation vector to push `HARD` from `94%` → `99%+`
+- [ ] Add dynamic moving obstacles inside the tunnel for an `EXTREME` difficulty tier
+- [ ] Port RTL to Tang Nano 9K / 20K (Gowin) and Zynq-7000 boards
 
-- 原版强化学习直升机环境与教程灵感来自 [`rossning92/helicopter-rl`](https://github.com/rossning92/helicopter-rl)
-- 强化学习训练框架：[Stable-Baselines3](https://github.com/DLR-RM/stable-baselines3) & [Gymnasium](https://github.com/Farama-Foundation/Gymnasium)
-- 硬件开发平台：正点原子新起点 V2 FPGA 开发板（Altera Cyclone IV `EP4CE10F17C8`）
+## 🙏 Acknowledgements
+- Inspired by [`rossning92/helicopter-rl`](https://github.com/rossning92/helicopter-rl)
+- Built with [Stable-Baselines3](https://github.com/DLR-RM/stable-baselines3) & [Gymnasium](https://github.com/Farama-Foundation/Gymnasium)
+
+---
+
+<div align="center">
+  If this FPGA + Reinforcement Learning project inspired or helped you, please consider giving it a ⭐!
+</div>
